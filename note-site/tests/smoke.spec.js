@@ -77,6 +77,7 @@ test("Pages 静态快照无需访问码且保持只读", async ({ page }) => {
     const publishedPaths = Object.keys(snapshot.notes);
     // 不能写死笔记数量：新增或移动笔记后测试仍应验证递归发布与目录展示。
     expect(publishedPaths.length).toBeGreaterThan(6);
+    expect(publishedPaths.some((notePath) => notePath.startsWith("00-收件箱/"))).toBe(true);
     expect(publishedPaths.some((notePath) => notePath.startsWith("01-项目/"))).toBe(true);
     expect(publishedPaths.some((notePath) => notePath.startsWith("03-资源/"))).toBe(true);
     expect(publishedPaths.some((notePath) => notePath.startsWith("04-归档/"))).toBe(true);
@@ -86,6 +87,7 @@ test("Pages 静态快照无需访问码且保持只读", async ({ page }) => {
     await page.goto(`http://127.0.0.1:${port}`);
     await expect(page.locator("#noteCount")).toHaveText(String(publishedPaths.length));
     // 文件夹按钮的可访问名称包含折叠符号，因此用部分匹配；默认展开，无需点击。
+    await expect(page.locator("#noteTree").getByRole("button", { name: /00-收件箱/ })).toBeVisible();
     await expect(page.locator("#noteTree").getByRole("button", { name: /01-项目/ })).toBeVisible();
     await expect(page.locator("#noteTree").getByRole("button", { name: /03-资源/ })).toBeVisible();
     await expect(page.locator("#noteTree").getByRole("button", { name: /04-归档/ })).toBeVisible();

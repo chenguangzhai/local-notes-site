@@ -4,7 +4,7 @@
 
 https://chenguangzhai.github.io/local-notes-site/
 
-仓库已改为公开。每次推送根目录笔记到 `main` 后，GitHub Actions 会自动生成静态网页并发布到 GitHub Pages，无需访问码，在线版本只读。
+仓库已改为公开。每次推送笔记到 `main` 后，GitHub Actions 会自动生成静态网页并发布到 GitHub Pages，无需访问码，在线版本只读。收件箱笔记实际存放在 `00-收件箱/`，与本地目录结构一致。
 
 > 注意：仓库代码、笔记、Git 历史以及 Pages 发布副本均公开。知道网址的人都可以阅读和保存。
 

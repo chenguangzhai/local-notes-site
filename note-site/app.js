@@ -187,11 +187,11 @@ async function importFolder(fileList) {
 function afterLoad() {
   $("welcome").hidden = true;
   $("sourceName").textContent = state.rootName;
-  $("storageHint").textContent = state.mode === "directory" ? "保存会写回原 .md 文件" : state.mode === "cloud" ? "GitHub 自动同步 · 在线只读" : "导入模式：保存到浏览器，可另外导出";
+  $("storageHint").textContent = state.mode === "directory" ? "保存会写回原 .md 文件" : state.mode === "cloud" ? "GitHub Actions 自动发布 · 在线只读" : "导入模式：保存到浏览器，可另外导出";
   if (state.mode === "cloud") {
-    // 在线页面只读取公开仓库，禁用本地文件与编辑入口，避免和 GitHub 同步产生冲突。
+    // 在线页面读取 Actions 生成的静态快照，禁用本地文件与编辑入口，避免与 GitHub 同步产生冲突。
     $("connectBtn").disabled = true;
-    $("connectBtn").textContent = "GitHub 公开仓库";
+    $("connectBtn").textContent = "GitHub Pages 自动发布";
     $("importBtn").disabled = true;
     $("newNoteBtn").disabled = true;
     $("emptyNewBtn").disabled = true;
@@ -556,10 +556,10 @@ const GITHUB_REPO = "chenguangzhai/local-notes-site";
 
 async function initCloud() {
   $("sourceName").textContent = "正在读取 GitHub…";
-  $("storageHint").textContent = "每次打开都会获取仓库中的最新笔记";
+    $("storageHint").textContent = "每次推送后由 GitHub Actions 自动更新";
   try {
-    // 私有仓库由同源后端携带 GitHub 令牌读取，浏览器不接触令牌，也不需要访问码。
-    const response = await fetch("/api/notes", { cache: "no-store" });
+    // Pages 只托管 Actions 生成的静态数据；令牌和原始私有仓库都不会暴露给浏览器。
+    const response = await fetch("notes.json", { cache: "no-store" });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error || `服务返回 ${response.status}`);
     state.mode = "cloud";
@@ -569,7 +569,7 @@ async function initCloud() {
   } catch (error) {
     $("welcome").hidden = true;
     $("emptyState").hidden = false;
-    $("emptyState").innerHTML = `<h2>暂时无法读取 GitHub 笔记</h2><p>${escapeHtml(error.message)}</p><button id="retryCloudBtn" class="primary" type="button">重新加载</button>`;
+    $("emptyState").innerHTML = `<h2>暂时无法读取在线笔记</h2><p>${escapeHtml(error.message)}</p><p>请检查网络，或确认 GitHub Actions 已成功发布最新笔记。</p><button id="retryCloudBtn" class="primary" type="button">重新加载</button>`;
     $("retryCloudBtn").addEventListener("click", () => location.reload());
   }
 }

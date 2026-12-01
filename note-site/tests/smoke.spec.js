@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { spawn } from "node:child_process";
+import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -55,34 +55,33 @@ test("导入、搜索、双链、编辑保存与刷新恢复", async ({ page }) 
   fs.rmSync(fixture, { recursive: true, force: true });
 });
 
-test("在线后端自动读取私有 GitHub 仓库且无需访问码", async ({ page }) => {
-  const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
-  test.skip(!token, "未提供 GitHub 令牌，跳过私有仓库读取测试");
-  const child = spawn(process.execPath, ["server.js"], {
-    cwd: path.join(site, "online"),
-    env: { ...process.env, PORT: "0", GITHUB_TOKEN: token },
-    stdio: ["ignore", "pipe", "pipe"],
+test("Pages 静态快照无需访问码且保持只读", async ({ page }) => {
+  const root = path.join(site, "_site");
+  test.skip(!fs.existsSync(path.join(root, "notes.json")), "请先运行 npm run build:pages 生成静态快照");
+  const server = http.createServer(async (request, response) => {
+    const pathname = new URL(request.url, "http://localhost").pathname;
+    const file = path.join(root, pathname === "/" ? "index.html" : pathname);
+    if (!file.startsWith(root)) { response.writeHead(403).end(); return; }
+    try {
+      const body = await fs.promises.readFile(file);
+      const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json" };
+      response.writeHead(200, { "Content-Type": types[path.extname(file)] || "application/octet-stream" }).end(body);
+    } catch { response.writeHead(404).end(); }
   });
-  child.stderr.on("data", (chunk) => process.stderr.write(chunk));
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   try {
-    const port = await new Promise((resolve, reject) => {
-      let output = "";
-      const timer = setTimeout(() => reject(new Error("后端启动超时")), 10000);
-      child.stdout.on("data", (chunk) => {
-        output += chunk.toString();
-        const match = output.match(/listening on (\d+)/);
-        if (match) { clearTimeout(timer); resolve(Number(match[1])); }
-      });
-      child.on("exit", (code) => { clearTimeout(timer); reject(new Error(`后端提前退出：${code}`)); });
-    });
-    const api = await page.request.get(`http://127.0.0.1:${port}/api/notes`);
-    expect(api.status(), await api.text()).toBe(200);
+    const port = server.address().port;
+    const notesResponse = await page.request.get(`http://127.0.0.1:${port}/notes.json`);
+    expect(notesResponse.status()).toBe(200);
+    const snapshot = await notesResponse.json();
+    expect(Object.keys(snapshot.notes)).toHaveLength(6);
     await page.goto(`http://127.0.0.1:${port}`);
     await expect(page.locator("#noteCount")).toHaveText("6");
     await expect(page.locator("#noteContent table").first()).toBeVisible();
     await expect(page.locator("#editBtn")).toBeDisabled();
     await expect(page.locator("#accessCode")).toHaveCount(0);
+    await expect(page.locator("#connectBtn")).toHaveText("GitHub Pages 自动发布");
     const blocked = await page.request.get(`http://127.0.0.1:${port}/.env`);
     expect(blocked.status()).toBe(404);
-  } finally { child.kill(); }
+  } finally { await new Promise((resolve) => server.close(resolve)); }
 });

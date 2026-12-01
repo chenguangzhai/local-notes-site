@@ -4,3 +4,4 @@ playwright-report/
 *.png
 .env
 online/.env
+_site/

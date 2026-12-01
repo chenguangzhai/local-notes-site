@@ -347,3 +347,20 @@ MCP `move` 的 `to` 传文件夹时**不会自动创建中间目录**，目标�
 
 - GitHub 仓库现有 41 篇 Markdown，空文件 0，`.workbuddy`、`.trae`、`node_modules` 路径均为 0
 - 最新 Actions 发布成功；在线网站显示 7 篇根目录笔记（含“首页”），阅读功能正常
+## 2026-12-01 17:41 — 在线网站递归发布全仓库笔记
+
+### 问题（如有）
+
+Pages 构建脚本只收录仓库根目录的 Markdown，导致 `01-项目/`、`03-资源/`、`04-归档/` 等子目录中的笔记无法在在线网站显示；同时 frontmatter 字段筛选会漏掉旧笔记或字段不完整的笔记。
+
+### 改动
+
+- `00-收件箱/note-site/scripts/build-pages.mjs::Pages 构建入口` — 移除根目录限制，递归读取 GitHub 仓库全部 `.md`；仅按文件名排除 `README.md`、`AGENTS.md`、`CHANGELOG.md`，不再要求完整 frontmatter
+- `00-收件箱/note-site/tests/smoke.spec.js::Pages 静态快照测试` — 改为验证三个主要子目录均被发布、目录树可见、子目录笔记可打开，并不再写死笔记总数
+- `00-收件箱/README.md::Pages 部署说明` — 同步全仓库递归发布规则与结构性文件排除范围
+
+### 验证
+
+- `npm run build:pages`：成功生成 38 篇笔记的静态快照
+- `npm run build`：前端 bundle 构建通过
+- `npm test -- --workers=1 --reporter=line`：2 项浏览器测试通过

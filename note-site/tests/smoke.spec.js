@@ -74,10 +74,24 @@ test("Pages 静态快照无需访问码且保持只读", async ({ page }) => {
     const notesResponse = await page.request.get(`http://127.0.0.1:${port}/notes.json`);
     expect(notesResponse.status()).toBe(200);
     const snapshot = await notesResponse.json();
-    expect(Object.keys(snapshot.notes)).toHaveLength(6);
+    const publishedPaths = Object.keys(snapshot.notes);
+    // 不能写死笔记数量：新增或移动笔记后测试仍应验证递归发布与目录展示。
+    expect(publishedPaths.length).toBeGreaterThan(6);
+    expect(publishedPaths.some((notePath) => notePath.startsWith("01-项目/"))).toBe(true);
+    expect(publishedPaths.some((notePath) => notePath.startsWith("03-资源/"))).toBe(true);
+    expect(publishedPaths.some((notePath) => notePath.startsWith("04-归档/"))).toBe(true);
+    expect(publishedPaths).not.toContain("README.md");
+    expect(publishedPaths).not.toContain("AGENTS.md");
+    expect(publishedPaths).not.toContain("CHANGELOG.md");
     await page.goto(`http://127.0.0.1:${port}`);
-    await expect(page.locator("#noteCount")).toHaveText("6");
-    await expect(page.locator("#noteContent table").first()).toBeVisible();
+    await expect(page.locator("#noteCount")).toHaveText(String(publishedPaths.length));
+    // 文件夹按钮的可访问名称包含折叠符号，因此用部分匹配；默认展开，无需点击。
+    await expect(page.locator("#noteTree").getByRole("button", { name: /01-项目/ })).toBeVisible();
+    await expect(page.locator("#noteTree").getByRole("button", { name: /03-资源/ })).toBeVisible();
+    await expect(page.locator("#noteTree").getByRole("button", { name: /04-归档/ })).toBeVisible();
+    await page.getByRole("button", { name: "STM32F103C8T6 工程总览", exact: true }).click();
+    await expect(page.locator("#breadcrumb")).toHaveText("03-资源/STM32F103C8T6 工程总览.md");
+    await expect(page.locator("#noteContent")).toContainText("STM32F103C8T6");
     await expect(page.locator("#editBtn")).toBeDisabled();
     await expect(page.locator("#accessCode")).toHaveCount(0);
     await expect(page.locator("#connectBtn")).toHaveText("GitHub Pages 自动发布");

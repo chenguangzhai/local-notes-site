@@ -31,11 +31,12 @@ for (const file of ["index.html", "styles.css", "app.bundle.js"]) {
 }
 
 const tree = await githubJson(`/git/trees/${encodeURIComponent(branch)}?recursive=1`);
+const structuralFiles = new Set(["readme.md", "agents.md", "changelog.md"]);
 const markdownFiles = (tree.tree || []).filter((entry) =>
   entry.type === "blob" &&
   /\.md$/i.test(entry.path) &&
-  !entry.path.includes("/") &&
-  entry.path.toLowerCase() !== "readme.md"
+  // 递归收录所有目录中的笔记；结构性说明不是知识笔记，按文件名排除。
+  !structuralFiles.has(entry.path.split("/").pop().toLowerCase())
 );
 
 const notes = {};
@@ -43,12 +44,10 @@ for (const entry of markdownFiles) {
   const blob = await githubJson(`/git/blobs/${entry.sha}`);
   if (blob.encoding !== "base64") throw new Error(`无法解码笔记：${entry.path}`);
   const text = Buffer.from(blob.content, "base64").toString("utf8");
-  // 只发布符合本库规范的笔记，排除 AGENTS、CHANGELOG、README 等根目录说明文件。
-  const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text.replace(/^\uFEFF/, ""));
-  if (!frontmatter || !/^type\s*:/m.test(frontmatter[1]) || !/^tags\s*:/m.test(frontmatter[1]) || !/^created\s*:/m.test(frontmatter[1])) continue;
+  // 不再用 frontmatter 字段筛选：旧笔记或字段不完整的笔记也应在网站中可读。
   notes[entry.path] = text;
 }
-if (!Object.keys(notes).length) throw new Error("仓库根目录没有可发布的 .md 笔记，已停止发布以避免覆盖为空。");
+if (!Object.keys(notes).length) throw new Error("仓库没有可发布的 .md 笔记，已停止发布以避免覆盖为空。");
 
 await writeFile(path.join(output, "notes.json"), `${JSON.stringify({
   repository,

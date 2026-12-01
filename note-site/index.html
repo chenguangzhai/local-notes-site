@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>本地笔记</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">N</div>
+        <div><strong>本地笔记</strong><span id="sourceName">尚未连接笔记库</span></div>
+      </div>
+      <div class="sidebar-actions">
+        <button id="connectBtn" class="primary" type="button">选择收件箱</button>
+        <button id="importBtn" class="secondary" type="button">导入文件夹</button>
+        <input id="folderInput" type="file" webkitdirectory directory multiple hidden>
+      </div>
+      <label class="search-box">
+        <span aria-hidden="true">⌕</span>
+        <input id="searchInput" type="search" placeholder="搜索标题或正文…" autocomplete="off">
+        <kbd>/</kbd>
+      </label>
+      <div class="sidebar-heading"><span>笔记</span><span id="noteCount">0</span></div>
+      <nav id="noteTree" class="note-tree" aria-label="笔记目录"></nav>
+      <div class="sidebar-footer">
+        <button id="newNoteBtn" class="new-note" type="button"><span>＋</span> 新建笔记</button>
+        <p id="storageHint">选择文件夹后可读取并保存笔记</p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="toolbar">
+        <button id="menuBtn" class="icon-button mobile-only" type="button" aria-label="打开目录">☰</button>
+        <div class="breadcrumb" id="breadcrumb">00-收件箱</div>
+        <div class="toolbar-actions">
+          <span id="saveStatus" class="save-status" role="status"></span>
+          <button id="readBtn" class="secondary" type="button">阅读</button>
+          <button id="editBtn" class="primary" type="button">编辑</button>
+        </div>
+      </header>
+
+      <section id="welcome" class="welcome">
+        <div class="welcome-card">
+          <div class="eyebrow">YOUR NOTES, YOUR BROWSER</div>
+          <h1>让笔记回到<br><em>安静阅读</em>的样子。</h1>
+          <p>一个运行在浏览器里的本地 Markdown 笔记库。支持双链、搜索、编辑与保存，不需要登录，也不会上传你的内容。</p>
+          <button id="welcomeConnect" class="primary large" type="button">选择 00-收件箱 文件夹</button>
+          <button id="welcomeImport" class="text-button" type="button">或使用文件夹导入模式</button>
+          <div class="welcome-features"><span>Markdown</span><span>Obsidian 双链</span><span>本地保存</span><span>无需服务器</span></div>
+        </div>
+      </section>
+
+      <section id="emptyState" class="empty-state" hidden>
+        <h2>这里还没有笔记</h2><p>新建一篇 Markdown 笔记，开始记录。</p>
+        <button id="emptyNewBtn" class="primary" type="button">新建笔记</button>
+      </section>
+
+      <article id="reader" class="reader" hidden>
+        <h1 id="noteTitle"></h1>
+        <div id="noteMeta" class="note-meta"></div>
+        <div id="noteContent" class="markdown-body"></div>
+      </article>
+
+      <section id="editorPane" class="editor-pane" hidden>
+        <div class="editor-heading"><h1 id="editorTitle">新建笔记</h1><span>Markdown</span></div>
+        <textarea id="editor" spellcheck="false" aria-label="Markdown 编辑器"></textarea>
+        <div class="editor-footer"><span id="editorStats">0 字符</span><div><button id="cancelEditBtn" class="secondary" type="button">取消</button><button id="saveBtn" class="primary" type="button">保存笔记</button></div></div>
+      </section>
+    </main>
+  </div>
+  <div id="overlay" class="overlay" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <dialog id="newDialog">
+    <form id="newForm">
+      <h2>新建笔记</h2>
+      <label>笔记标题<input id="newTitle" required maxlength="120" placeholder="例如：STM32 学习笔记" autocomplete="off"></label>
+      <label>保存位置<select id="newFolder"></select></label>
+      <p class="dialog-hint">将创建带有 type、tags、created 元信息的 .md 文件。</p>
+      <div class="dialog-actions"><button id="cancelNewBtn" class="secondary" type="button">取消</button><button class="primary" type="submit">创建并编辑</button></div>
+    </form>
+  </dialog>
+  <script src="app.bundle.js"></script>
+</body>
+</html>

@@ -12,10 +12,10 @@ https://chenguangzhai.github.io/local-notes-site/
 
 ## Pages 部署说明
 
-- 工作流：`.github/workflows/deploy-pages.yml`
-- 构建脚本：`note-site/scripts/build-pages.mjs`
+- 工作流：仓库根 `.github/workflows/deploy-pages.yml`
+- 构建脚本：仓库根 `note-site/scripts/build-pages.mjs`（网站源码与笔记目录平级，不在 `00-收件箱/` 内）
 - 发布目录：Actions 生成的 `note-site/_site/`，该目录不提交到 Git
-- 递归发布全仓库各目录的 `.md` 笔记，包括 `00-收件箱/`、`01-项目/`、`02-领域/`、`03-资源/` 和 `04-归档/`；仅排除 `README.md`、`AGENTS.md`、`CHANGELOG.md` 等结构性说明
+- 递归发布全仓库各目录的 `.md` 笔记，包括 `00-收件箱/`、`01-工程/`、`02-经验/` 和 `03-归档/`；仅排除 `README.md`、`AGENTS.md`、`CHANGELOG.md` 等结构性说明
 - 不要求旧笔记具备完整 frontmatter，避免字段不完整的笔记被过滤
 - `GITHUB_TOKEN` 由 GitHub Actions 自动提供，只用于读取仓库，不暴露给浏览器
 - 页面使用 `notes.json` 加载发布快照，不需要后端服务器

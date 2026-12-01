@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const repositoryRoot = path.resolve(site, "../..");
+const repositoryRoot = path.resolve(site, "..");
 const output = path.join(site, "_site");
 const repository = process.env.GITHUB_REPOSITORY;
 const branch = process.env.GITHUB_REF_NAME || "main";

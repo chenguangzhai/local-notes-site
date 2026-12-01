@@ -1,0 +1,45 @@
+#!/bin/sh
+#
+# 守门规则（2026-11-19 新增）
+#
+# 目的：AI 唯一可写目录是 00-收件箱/，其余笔记目录的改动必须在人工确认后才提交。
+#
+# 原理：文件系统只认"账户"不认"程序"——你、Obsidian、AI 是同一个 Windows 账户，
+#       且 obsidian-cli-mcp 是通过 IPC 让 Obsidian 进程落盘的，因此 NTFS 权限挡不住
+#       也无法区分来源。所以把边界设在"提交"这一步：AI 可以写任何位置，但无法把
+#       越界改动悄悄提交进历史。真正的风险不是写错，而是改得没人知道。
+#
+# 放行：VAULT_ALLOW_OUTSIDE=1 git commit -m "..."
+#
+# 白名单说明：
+#   00-收件箱/          AI 唯一可写区
+#   AGENTS.md 等       规则与变更记录，结构性改动必须可提交
+#   .workbuddy/        AI 工作记忆
+#   .trae/ .obsidian/  客户端与 Obsidian 自身配置（Obsidian 会自己改写）
+#   .githooks/         本脚本自身
+ALLOWED='^(00-收件箱/|AGENTS\.md$|CHANGELOG\.md$|首页\.md$|\.gitignore$|\.gitattributes$|\.workbuddy/|\.trae/|\.obsidian/|\.githooks/)'
+
+if [ "$VAULT_ALLOW_OUTSIDE" = "1" ]; then
+  echo "[pre-commit] VAULT_ALLOW_OUTSIDE=1，跳过目录检查"
+  exit 0
+fi
+
+# core.quotepath=false 必须显式声明：目录名改为中文后，git 默认会把非 ASCII 路径
+# 转义成八进制（如 "00-\346\224\266..."），下面的正则永远匹配不上，导致收件箱内的
+# 合法改动也被全部拦下。仓库本地的 .git/config 虽已设 false，但它不随 clone 传播，
+# 换机器就会静默失效——所以写死在命令里，不依赖环境。
+BLOCKED=$(git -c core.quotepath=false diff --cached --name-only | grep -v -E "$ALLOWED")
+
+if [ -n "$BLOCKED" ]; then
+  echo ""
+  echo "[pre-commit] 提交被拒绝：以下改动位于 00-收件箱 之外"
+  echo "$BLOCKED" | sed 's/^/    /'
+  echo ""
+  echo "  这是设计上的闸门：AI 只能往 00-收件箱/ 写。"
+  echo "  若确为你本人整理的结果，请显式放行："
+  echo "    VAULT_ALLOW_OUTSIDE=1 git commit -m \"...\""
+  echo ""
+  exit 1
+fi
+
+exit 0

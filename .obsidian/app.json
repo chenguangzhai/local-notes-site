@@ -1,0 +1,12 @@
+{
+  "language": "zh",
+  "livePreview": true,
+  "showLineNumber": true,
+  "readableLineLength": true,
+  "defaultViewMode": "source",
+  "newFileLocation": "folder",
+  "newFileFolderPath": "00-收件箱",
+  "attachmentFolderPath": "00-收件箱/attachments",
+  "alwaysUpdateLinks": true,
+  "showUnsupportedFiles": true
+}

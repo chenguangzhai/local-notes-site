@@ -31,9 +31,9 @@ test("云端笔记库只读、可搜索并支持双链", async ({ page }) => {
     const publishedPaths = Object.keys(snapshot.notes);
     expect(publishedPaths.length).toBeGreaterThan(6);
     expect(publishedPaths.some((notePath) => notePath.startsWith("00-收件箱/"))).toBe(true);
-    expect(publishedPaths.some((notePath) => notePath.startsWith("01-项目/"))).toBe(true);
-    expect(publishedPaths.some((notePath) => notePath.startsWith("03-资源/"))).toBe(true);
-    expect(publishedPaths.some((notePath) => notePath.startsWith("04-归档/"))).toBe(true);
+    expect(publishedPaths.some((notePath) => notePath.startsWith("01-工程/"))).toBe(true);
+    expect(publishedPaths.some((notePath) => notePath.startsWith("02-经验/"))).toBe(true);
+    expect(publishedPaths.some((notePath) => notePath.startsWith("03-归档/"))).toBe(true);
     expect(publishedPaths).not.toContain("README.md");
 
     await page.goto(`http://127.0.0.1:${port}`);
@@ -42,12 +42,12 @@ test("云端笔记库只读、可搜索并支持双链", async ({ page }) => {
     await expect(page.locator("#noteCount")).toHaveText(String(publishedPaths.length));
     await expect(page.locator("#loading")).toBeHidden();
     // 文件夹按钮的可访问名称包含折叠符号，因此用部分匹配；默认展开，无需点击。
-    for (const folder of ["00-收件箱", "01-项目", "03-资源", "04-归档"]) {
+    for (const folder of ["00-收件箱", "01-工程", "02-经验", "03-归档"]) {
       await expect(page.locator("#noteTree").getByRole("button", { name: new RegExp(folder) })).toBeVisible();
     }
 
     await page.getByRole("button", { name: "STM32F103C8T6 工程总览", exact: true }).click();
-    await expect(page.locator("#breadcrumb")).toHaveText("03-资源/STM32F103C8T6 工程总览.md");
+    await expect(page.locator("#breadcrumb")).toHaveText("01-工程/参考与驱动/STM32F103C8T6 工程总览.md");
     await expect(page.locator("#noteContent")).toContainText("STM32F103C8T6");
 
     await page.locator("#searchInput").fill("双链");

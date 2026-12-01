@@ -1,0 +1,6 @@
+# 统一换行符为 LF。
+# 原因：这个库有多个写入方（Obsidian 桌面端 / WorkBuddy / Trae CN），它们
+# 写出的行尾可能不同（CRLF vs LF）。若不统一，同一个文件在 diff 里会显示成
+# "整篇重写"，让版本历史失去可读性——而可读的 diff 正是启用 git 的全部意义。
+* text=auto eol=lf
+*.md text eol=lf

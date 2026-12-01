@@ -332,3 +332,18 @@ MCP `move` 的 `to` 传文件夹时**不会自动创建中间目录**，目标�
 - 线上 `notes.json` 验证为 6 篇笔记；Chrome 实测目录加载、表格渲染和只读状态正常，无页面脚本错误
 - 仓库 `README.md` 已写入正式网址；仓库代码、笔记、Git 历史与 Pages 发布副本均公开
 - 部署过程中 GitHub 令牌补充了 `workflow` 权限；未将令牌写入仓库或网站文件
+
+## 2026-12-01 12:35 — 上传完整笔记库
+
+### 改动
+
+- 用户确认不删除任何仓库，将整个笔记库上传到 `chenguangzhai/local-notes-site`
+- 重新上传 00 至 04 目录及根目录的全部 Markdown 正文，修复此前部分中文路径文件在云端为空的问题
+- 同步最新的 `CHANGELOG.md`；保留现有网站源码与 GitHub Actions 工作流
+- 经用户确认，从公开仓库移除 `.workbuddy/memory/2026-11-19.md` 与 `.trae/mcp.json` 两个非笔记文件，本地文件保留
+- 清理上传过程中误入的 `note-site/node_modules/` 依赖文件
+
+### 验证
+
+- GitHub 仓库现有 41 篇 Markdown，空文件 0，`.workbuddy`、`.trae`、`node_modules` 路径均为 0
+- 最新 Actions 发布成功；在线网站显示 7 篇根目录笔记（含“首页”），阅读功能正常

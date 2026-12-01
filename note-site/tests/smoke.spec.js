@@ -94,9 +94,13 @@ test("Pages 静态快照无需访问码且保持只读", async ({ page }) => {
     await page.getByRole("button", { name: "STM32F103C8T6 工程总览", exact: true }).click();
     await expect(page.locator("#breadcrumb")).toHaveText("03-资源/STM32F103C8T6 工程总览.md");
     await expect(page.locator("#noteContent")).toContainText("STM32F103C8T6");
-    await expect(page.locator("#editBtn")).toBeDisabled();
+    // 在线模式应彻底隐藏操作入口，而不是显示一排灰色禁用按钮。
+    for (const id of ["connectBtn", "importBtn", "newNoteBtn", "emptyNewBtn", "readBtn", "editBtn"]) {
+      await expect(page.locator(`#${id}`)).toBeHidden();
+    }
+    await expect(page.locator(".sidebar-actions")).toBeHidden();
+    await expect(page.locator(".toolbar-actions")).toBeHidden();
     await expect(page.locator("#accessCode")).toHaveCount(0);
-    await expect(page.locator("#connectBtn")).toHaveText("GitHub Pages 自动发布");
     const blocked = await page.request.get(`http://127.0.0.1:${port}/.env`);
     expect(blocked.status()).toBe(404);
   } finally { await new Promise((resolve) => server.close(resolve)); }

@@ -189,13 +189,14 @@ function afterLoad() {
   $("sourceName").textContent = state.rootName;
   $("storageHint").textContent = state.mode === "directory" ? "保存会写回原 .md 文件" : state.mode === "cloud" ? "GitHub Actions 自动发布 · 在线只读" : "导入模式：保存到浏览器，可另外导出";
   if (state.mode === "cloud") {
-    // 在线页面读取 Actions 生成的静态快照，禁用本地文件与编辑入口，避免与 GitHub 同步产生冲突。
-    $("connectBtn").disabled = true;
-    $("connectBtn").textContent = "GitHub Pages 自动发布";
-    $("importBtn").disabled = true;
-    $("newNoteBtn").disabled = true;
-    $("emptyNewBtn").disabled = true;
-    $("editBtn").disabled = true;
+    // 在线页面是只读快照：隐藏而非置灰本地文件与编辑入口，避免无效按钮干扰阅读。
+    for (const id of ["connectBtn", "importBtn", "newNoteBtn", "emptyNewBtn", "readBtn", "editBtn"]) {
+      $(id).hidden = true;
+      $(id).disabled = true;
+    }
+    // 连同外层容器一起隐藏，避免按钮消失后留下空白网格和工具栏空隙。
+    $("connectBtn").closest(".sidebar-actions").hidden = true;
+    $("readBtn").closest(".toolbar-actions").hidden = true;
   }
   renderTree();
   const hash = decodeURIComponent(location.hash.slice(1));

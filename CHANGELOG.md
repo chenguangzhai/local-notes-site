@@ -388,3 +388,19 @@ Pages 构建脚本只收录仓库根目录的 Markdown，导致 `01-项目/`、`
 - 本地与 GitHub 的 7 篇笔记移动前内容哈希一致
 - `npm run build:pages`、`npm run build`、2 项 Playwright 测试通过
 - 线上 `notes.json` 验证 38 篇笔记，`00-收件箱/` 7 篇，结构性文件不发布
+
+## 2026-12-01 18:07 — 在线只读模式隐藏无效操作按钮
+
+### 问题（如有）
+
+在线页面已经只读，但仍显示“GitHub Pages 自动发布 / 导入文件夹 / 阅读 / 编辑 / 新建笔记”等灰色禁用按钮，占据界面且造成可操作的错觉。
+
+### 改动
+
+- `note-site/app.js::afterLoad` — 在线模式改为隐藏连接、导入、阅读、编辑和新建按钮，并隐藏整个侧栏操作区与工具栏操作区；本地目录与导入模式不受影响
+- `note-site/tests/smoke.spec.js::Pages 静态快照测试` — 断言所有只读模式无效控件及其容器均不可见，替代原先的禁用状态断言
+
+### 验证
+
+- `npm run build`、`npm run build:pages`、2 项 Playwright 测试通过
+- GitHub Actions 发布后线上页面不再显示灰色操作按钮

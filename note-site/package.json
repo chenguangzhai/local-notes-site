@@ -6,6 +6,7 @@
   "scripts": {
     "build": "esbuild app.js --bundle --minify --format=iife --target=es2020 --outfile=app.bundle.js",
     "build:online": "node scripts/build-online.mjs",
+    "build:pages": "node scripts/build-pages.mjs",
     "test": "playwright test"
   },
   "dependencies": {

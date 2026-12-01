@@ -1,0 +1,15 @@
+{
+  "name": "local-notes-online",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "undici": "^8.14.0"
+  }
+}

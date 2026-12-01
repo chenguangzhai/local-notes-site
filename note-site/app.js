@@ -4,7 +4,7 @@ import YAML from "yaml";
 
 const $ = (id) => document.getElementById(id);
 const state = {
-  mode: null, // "directory" = 可写回磁盘；"import" = 浏览器内保存
+  mode: null, // "directory" = 可写回磁盘；"import" = 浏览器内保存；"cloud" = GitHub 在线只读
   root: null,
   rootName: "00-收件箱",
   notes: new Map(),
@@ -187,11 +187,11 @@ async function importFolder(fileList) {
 function afterLoad() {
   $("welcome").hidden = true;
   $("sourceName").textContent = state.rootName;
-  $("storageHint").textContent = state.mode === "directory" ? "保存会写回原 .md 文件" : state.mode === "cloud" ? "在线加密快照 · 只读模式" : "导入模式：保存到浏览器，可另外导出";
+  $("storageHint").textContent = state.mode === "directory" ? "保存会写回原 .md 文件" : state.mode === "cloud" ? "GitHub 自动同步 · 在线只读" : "导入模式：保存到浏览器，可另外导出";
   if (state.mode === "cloud") {
-    // 在线快照没有写回渠道，明确禁用编辑与本地文件按钮，避免用户误以为已同步。
+    // 在线页面只读取公开仓库，禁用本地文件与编辑入口，避免和 GitHub 同步产生冲突。
     $("connectBtn").disabled = true;
-    $("connectBtn").textContent = "在线只读";
+    $("connectBtn").textContent = "GitHub 公开仓库";
     $("importBtn").disabled = true;
     $("newNoteBtn").disabled = true;
     $("emptyNewBtn").disabled = true;
@@ -552,51 +552,26 @@ async function restore() {
   afterLoad();
 }
 
-function decodeBase64(value) {
-  return Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
-}
-
-async function deriveKey(passphrase, salt) {
-  const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(passphrase), "PBKDF2", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 210000, hash: "SHA-256" }, material, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
-}
+const GITHUB_REPO = "chenguangzhai/local-notes-site";
 
 async function initCloud() {
-  $("app").hidden = true;
-  $("unlockScreen").hidden = false;
-  $("accessCode").focus();
-  $("unlockForm").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    $("unlockBtn").disabled = true;
-    $("unlockError").textContent = "";
-    try {
-      const response = await fetch("notes.enc.json", { cache: "no-store" });
-      if (!response.ok) throw new Error("加密快照不存在或暂时无法读取");
-      const encrypted = await response.json();
-      if (encrypted.version !== 1) throw new Error("快照格式不受支持");
-      const key = await deriveKey($("accessCode").value, decodeBase64(encrypted.salt));
-      const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv: decodeBase64(encrypted.iv) }, key, decodeBase64(encrypted.ciphertext));
-      const snapshot = JSON.parse(new TextDecoder().decode(plaintext));
-      state.mode = "cloud";
-      state.rootName = "在线笔记";
-      for (const [assetPath, asset] of Object.entries(snapshot.assets || {})) {
-        const bytes = decodeBase64(asset.data);
-        state.assets.set(assetPath, new File([bytes], assetPath.split("/").pop(), { type: asset.mime }));
-      }
-      for (const [path, text] of Object.entries(snapshot.notes)) {
-        const segments = path.split("/"); segments.pop();
-        let prefix = "";
-        for (const segment of segments) { prefix = prefix ? `${prefix}/${segment}` : segment; state.folders.add(prefix); }
-        state.notes.set(path, noteFromText(path, text));
-      }
-      $("app").hidden = false;
-      $("unlockScreen").hidden = true;
-      afterLoad();
-    } catch {
-      $("unlockError").textContent = "访问码不正确，或加密快照无法读取。";
-      $("accessCode").select();
-    } finally { $("unlockBtn").disabled = false; }
-  });
+  $("sourceName").textContent = "正在读取 GitHub…";
+  $("storageHint").textContent = "每次打开都会获取仓库中的最新笔记";
+  try {
+    // 私有仓库由同源后端携带 GitHub 令牌读取，浏览器不接触令牌，也不需要访问码。
+    const response = await fetch("/api/notes", { cache: "no-store" });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || `服务返回 ${response.status}`);
+    state.mode = "cloud";
+    state.rootName = GITHUB_REPO;
+    for (const [path, text] of Object.entries(payload.notes || {})) state.notes.set(path, noteFromText(path, text));
+    afterLoad();
+  } catch (error) {
+    $("welcome").hidden = true;
+    $("emptyState").hidden = false;
+    $("emptyState").innerHTML = `<h2>暂时无法读取 GitHub 笔记</h2><p>${escapeHtml(error.message)}</p><button id="retryCloudBtn" class="primary" type="button">重新加载</button>`;
+    $("retryCloudBtn").addEventListener("click", () => location.reload());
+  }
 }
 
 if (location.protocol === "http:" || location.protocol === "https:") initCloud();

@@ -9,19 +9,6 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <section id="unlockScreen" class="unlock-screen" hidden>
-    <form id="unlockForm" class="unlock-card">
-      <div class="brand-mark" aria-hidden="true">N</div>
-      <div class="eyebrow">ENCRYPTED NOTES</div>
-      <h1>解锁我的笔记</h1>
-      <p>这是一份加密的在线笔记快照。输入访问码后，正文才会在当前浏览器中解密。</p>
-      <label for="accessCode">访问码</label>
-      <input id="accessCode" type="password" autocomplete="current-password" required>
-      <p id="unlockError" class="unlock-error" role="alert"></p>
-      <button id="unlockBtn" class="primary large" type="submit">解锁阅读</button>
-      <small>访问码不会被发送到服务器，也不会保存在网页中。</small>
-    </form>
-  </section>
   <div id="app" class="app">
     <aside class="sidebar" id="sidebar">
       <div class="brand">

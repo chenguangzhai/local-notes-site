@@ -47,7 +47,7 @@ test("云端笔记库只读、可搜索并支持双链", async ({ page }) => {
     }
 
     await page.getByRole("button", { name: "STM32F103C8T6 工程总览", exact: true }).click();
-    await expect(page.locator("#breadcrumb")).toHaveText("01-工程/参考与驱动/STM32F103C8T6 工程总览.md");
+    await expect(page.locator("#breadcrumb")).toHaveText("01-工程/C8T6_裸机/STM32F103C8T6 工程总览.md");
     await expect(page.locator("#noteContent")).toContainText("STM32F103C8T6");
 
     await page.locator("#searchInput").fill("双链");

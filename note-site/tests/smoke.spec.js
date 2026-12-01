@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -52,4 +53,33 @@ test("导入、搜索、双链、编辑保存与刷新恢复", async ({ page }) 
   expect(errors).toEqual([]);
 
   fs.rmSync(fixture, { recursive: true, force: true });
+});
+
+test("在线快照需要正确访问码才能解密", async ({ page }) => {
+  const passphrase = process.env.NOTES_ACCESS_CODE;
+  test.skip(!passphrase, "未提供 NOTES_ACCESS_CODE，跳过在线解密测试");
+  const root = path.join(site, "online");
+  const server = http.createServer(async (request, response) => {
+    const pathname = new URL(request.url, "http://localhost").pathname;
+    const file = path.join(root, pathname === "/" ? "index.html" : pathname);
+    if (!file.startsWith(root)) { response.writeHead(403).end(); return; }
+    try {
+      const body = await fs.promises.readFile(file);
+      const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json" };
+      response.writeHead(200, { "Content-Type": types[path.extname(file)] || "application/octet-stream" }).end(body);
+    } catch { response.writeHead(404).end(); }
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    await page.goto(`http://127.0.0.1:${server.address().port}`);
+    await expect(page.getByRole("heading", { name: "解锁我的笔记" })).toBeVisible();
+    await page.locator("#accessCode").fill(`${passphrase}-wrong`);
+    await page.getByRole("button", { name: "解锁阅读" }).click();
+    await expect(page.locator("#unlockError")).toContainText("访问码不正确");
+    await page.locator("#accessCode").fill(passphrase);
+    await page.getByRole("button", { name: "解锁阅读" }).click();
+    await expect(page.locator("#noteCount")).toHaveText("6");
+    await expect(page.locator("#noteContent table").first()).toBeVisible();
+    await expect(page.locator("#editBtn")).toBeDisabled();
+  } finally { await new Promise((resolve) => server.close(resolve)); }
 });

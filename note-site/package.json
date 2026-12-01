@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "esbuild app.js --bundle --minify --format=iife --target=es2020 --outfile=app.bundle.js",
+    "snapshot": "node scripts/build-online.mjs",
     "test": "playwright test"
   },
   "dependencies": {

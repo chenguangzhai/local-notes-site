@@ -187,7 +187,16 @@ async function importFolder(fileList) {
 function afterLoad() {
   $("welcome").hidden = true;
   $("sourceName").textContent = state.rootName;
-  $("storageHint").textContent = state.mode === "directory" ? "保存会写回原 .md 文件" : "导入模式：保存到浏览器，可另外导出";
+  $("storageHint").textContent = state.mode === "directory" ? "保存会写回原 .md 文件" : state.mode === "cloud" ? "在线加密快照 · 只读模式" : "导入模式：保存到浏览器，可另外导出";
+  if (state.mode === "cloud") {
+    // 在线快照没有写回渠道，明确禁用编辑与本地文件按钮，避免用户误以为已同步。
+    $("connectBtn").disabled = true;
+    $("connectBtn").textContent = "在线只读";
+    $("importBtn").disabled = true;
+    $("newNoteBtn").disabled = true;
+    $("emptyNewBtn").disabled = true;
+    $("editBtn").disabled = true;
+  }
   renderTree();
   const hash = decodeURIComponent(location.hash.slice(1));
   const target = state.notes.has(hash) ? hash : [...state.notes.keys()].sort()[0];
@@ -283,7 +292,7 @@ function showReader(note) {
   $("noteTitle").textContent = note.name;
   $("breadcrumb").textContent = note.path;
   $("readBtn").disabled = true;
-  $("editBtn").disabled = false;
+  $("editBtn").disabled = state.mode === "cloud";
   setSaveStatus("");
   const meta = [];
   if (note.meta.type) meta.push(`<span class="meta-tag">${escapeHtml(String(note.meta.type))}</span>`);
@@ -360,6 +369,7 @@ function normalizePath(path) {
 }
 
 function enterEditor(isNew = false) {
+  if (state.mode === "cloud") return;
   if (!state.notes.size && !isNew) return;
   const note = state.notes.get(state.selected);
   $("reader").hidden = true;
@@ -542,4 +552,52 @@ async function restore() {
   afterLoad();
 }
 
-restore();
+function decodeBase64(value) {
+  return Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
+}
+
+async function deriveKey(passphrase, salt) {
+  const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(passphrase), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 210000, hash: "SHA-256" }, material, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+}
+
+async function initCloud() {
+  $("app").hidden = true;
+  $("unlockScreen").hidden = false;
+  $("accessCode").focus();
+  $("unlockForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    $("unlockBtn").disabled = true;
+    $("unlockError").textContent = "";
+    try {
+      const response = await fetch("notes.enc.json", { cache: "no-store" });
+      if (!response.ok) throw new Error("加密快照不存在或暂时无法读取");
+      const encrypted = await response.json();
+      if (encrypted.version !== 1) throw new Error("快照格式不受支持");
+      const key = await deriveKey($("accessCode").value, decodeBase64(encrypted.salt));
+      const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv: decodeBase64(encrypted.iv) }, key, decodeBase64(encrypted.ciphertext));
+      const snapshot = JSON.parse(new TextDecoder().decode(plaintext));
+      state.mode = "cloud";
+      state.rootName = "在线笔记";
+      for (const [assetPath, asset] of Object.entries(snapshot.assets || {})) {
+        const bytes = decodeBase64(asset.data);
+        state.assets.set(assetPath, new File([bytes], assetPath.split("/").pop(), { type: asset.mime }));
+      }
+      for (const [path, text] of Object.entries(snapshot.notes)) {
+        const segments = path.split("/"); segments.pop();
+        let prefix = "";
+        for (const segment of segments) { prefix = prefix ? `${prefix}/${segment}` : segment; state.folders.add(prefix); }
+        state.notes.set(path, noteFromText(path, text));
+      }
+      $("app").hidden = false;
+      $("unlockScreen").hidden = true;
+      afterLoad();
+    } catch {
+      $("unlockError").textContent = "访问码不正确，或加密快照无法读取。";
+      $("accessCode").select();
+    } finally { $("unlockBtn").disabled = false; }
+  });
+}
+
+if (location.protocol === "http:" || location.protocol === "https:") initCloud();
+else restore();

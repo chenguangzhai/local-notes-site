@@ -145,6 +145,16 @@ dialog label { display: block; margin-bottom: 16px; font-size: 12px; color: var(
 dialog input, dialog select { display: block; width: 100%; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--text); }
 .dialog-hint { color: var(--faint); font-size: 11px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+.unlock-screen { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--bg); }
+.unlock-card { width: min(420px, 100%); padding: 42px 38px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel-strong); box-shadow: var(--shadow); text-align: center; }
+.unlock-card .brand-mark { margin: 0 auto 22px; }
+.unlock-card h1 { margin: 14px 0 12px; font: 500 30px Georgia, "Songti SC", serif; }
+.unlock-card p { color: var(--muted); font-size: 13px; }
+.unlock-card label { display: block; text-align: left; margin: 24px 0 6px; color: var(--muted); font-size: 12px; }
+.unlock-card input { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); }
+.unlock-card .large { width: 100%; margin-top: 12px; }
+.unlock-card small { display: block; margin-top: 20px; color: var(--faint); font-size: 10px; line-height: 1.6; }
+.unlock-card .unlock-error { min-height: 20px; margin: 8px 0 0; color: var(--danger); font-size: 12px; }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 8px; }
 @media (max-width: 800px) {

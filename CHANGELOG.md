@@ -404,3 +404,22 @@ Pages 构建脚本只收录仓库根目录的 Markdown，导致 `01-项目/`、`
 
 - `npm run build`、`npm run build:pages`、2 项 Playwright 测试通过
 - GitHub Actions 发布后线上页面不再显示灰色操作按钮
+
+## 2026-12-01 18:15 — 网站改为纯云端只读笔记库
+
+### 问题（如有）
+
+用户本地已用 Obsidian 编辑笔记，网站只需要云端远程阅读。此前前端虽在线隐藏了操作按钮，但源码仍保留文件夹授权、导入、编辑、保存和浏览器缓存等本地模式，属于无用复杂度。
+
+### 改动
+
+- `note-site/app.js` — 重写为纯云端阅读器；移除本地目录扫描、文件夹授权、导入、IndexedDB、新建、编辑、保存、脏状态与本地恢复，只保留 `notes.json` 加载、目录、搜索、Markdown 渲染、`[[双链]]`、Mermaid 与错误重试
+- `note-site/index.html` — 标题与品牌改为“笔记库”；移除连接/导入、阅读/编辑、新建、编辑器、新建对话框和欢迎操作区；加入云端加载提示及“本地编辑请使用 Obsidian”说明
+- `note-site/styles.css` — 删除本地操作按钮、编辑器、对话框、旧欢迎页与解锁界面样式，保留阅读和响应式目录样式
+- `note-site/tests/smoke.spec.js` — 删除本地导入与编辑保存测试；改为验证云端目录、搜索、双链、只读状态，并断言本地编辑控件从未进入 DOM
+- `README.md` — 改为纯云端只读说明，明确本地编辑使用 Obsidian
+
+### 验证
+
+- `npm run build`、`npm run build:pages`、1 项 Playwright 测试通过
+- 构建顺序固定为先 `npm run build` 再 `npm run build:pages`，避免 Pages 快照复制旧 bundle
